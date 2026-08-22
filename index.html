@@ -141,6 +141,32 @@ textarea:focus {
   display: block;
 }
 
+.report-month-filter {
+  background: #f8efff;
+  border: 1px solid #dfc7f5;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+
+.report-month-filter label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.report-month-filter button {
+  margin-top: 4px;
+}
+
+.report-month-heading {
+  margin: 18px 0 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ead8ff;
+  color: #7b3fa1;
+}
+
   </style>
 </head>
 
@@ -248,6 +274,13 @@ textarea:focus {
 
   <section>
     <h2>最近の日報</h2>
+    <div class="report-month-filter">
+      <p>今月の日報は常に表示されます。</p>
+      <label for="reportHistoryMonth">確認したい過去の月</label>
+      <input type="month" id="reportHistoryMonth">
+      <button onclick="showSelectedReportMonth()">選んだ月の日報を表示</button>
+      <button onclick="clearSelectedReportMonth()">過去の月を閉じる</button>
+    </div>
     <div id="reportList"></div>
   </section>
 
@@ -343,6 +376,7 @@ function getCurrentMonthString() {
     document.getElementById("reportDate").valueAsDate = new Date();
     document.getElementById("summaryMonth").value =getCurrentMonthString();
     document.getElementById("paymentMonth").value =getCurrentMonthString();
+    document.getElementById("reportHistoryMonth").max = getCurrentMonthString();
     function saveData() {
       localStorage.setItem("students", JSON.stringify(students));
       localStorage.setItem("reports", JSON.stringify(reports));
@@ -457,31 +491,75 @@ function getCurrentMonthString() {
       alert("日報を保存しました！");
     }
 
+    function showSelectedReportMonth() {
+      const studentId = Number(document.getElementById("studentSelect").value);
+
+      if (!studentId) {
+        alert("先に生徒を選んでください");
+        return;
+      }
+
+      const selectedMonth = document.getElementById("reportHistoryMonth").value;
+
+      if (!selectedMonth) {
+        alert("確認したい月を選んでください");
+        return;
+      }
+
+      showReports(studentId);
+    }
+
+    function clearSelectedReportMonth() {
+      document.getElementById("reportHistoryMonth").value = "";
+
+      const studentId = Number(document.getElementById("studentSelect").value);
+      if (studentId) showReports(studentId);
+    }
+
     function showReports(studentId) {
       const list = document.getElementById("reportList");
+      const currentMonth = getCurrentMonthString();
+      const selectedMonth = document.getElementById("reportHistoryMonth").value;
+      const monthsToShow = selectedMonth && selectedMonth !== currentMonth
+        ? [currentMonth, selectedMonth]
+        : [currentMonth];
+
       const studentReports = reports
         .filter(r => r.studentId === studentId)
+        .filter(r => monthsToShow.some(month => r.date.startsWith(month)))
         .sort((a, b) => b.date.localeCompare(a.date));
 
       list.innerHTML = "";
 
       if (studentReports.length === 0) {
-        list.innerHTML = "まだ日報はありません。";
+        list.innerHTML = "表示中の月には日報がありません。";
         return;
       }
 
-      studentReports.forEach(report => {
-        const div = document.createElement("div");
-        div.className = "card";
-        div.innerHTML = `
-          <p><strong>${report.date}</strong>　${report.status}</p>
-          <p>内容：<br>${report.text}</p>
-          <p>次回予定：<br>${report.nextPlan}</p>
-          <p>支払い：${report.paid ? "済" : "未"}</p>
-          <button onclick="editReport(${report.id})">編集</button>
-          <button onclick="deleteReport(${report.id})">削除</button>
-        `;
-        list.appendChild(div);
+      monthsToShow.forEach(month => {
+        const monthReports = studentReports.filter(r => r.date.startsWith(month));
+        if (monthReports.length === 0) return;
+
+        const heading = document.createElement("h3");
+        heading.className = "report-month-heading";
+        heading.textContent = month === currentMonth
+          ? `${month}（受講中の月）`
+          : `${month}（確認中）`;
+        list.appendChild(heading);
+
+        monthReports.forEach(report => {
+          const div = document.createElement("div");
+          div.className = "card";
+          div.innerHTML = `
+            <p><strong>${report.date}</strong>　${report.status}</p>
+            <p>内容：<br>${report.text}</p>
+            <p>次回予定：<br>${report.nextPlan}</p>
+            <p>支払い：${report.paid ? "済" : "未"}</p>
+            <button onclick="editReport(${report.id})">編集</button>
+            <button onclick="deleteReport(${report.id})">削除</button>
+          `;
+          list.appendChild(div);
+        });
       });
     }
 
