@@ -172,14 +172,7 @@ textarea:focus {
 
 <body>
 
-  <div id="loginScreen">
-  <h1>🔐 アクシオ教室管理システム</h1>
-  <p>パスワードを入力してください</p>
-  <input type="password" id="passwordInput" placeholder="パスワード">
-  <button onclick="login()">ログイン</button>
-</div>
-
-<div id="appScreen" style="display:none;">
+<div id="appScreen">
 
   <h1>プログラミング教室アクシオ<br>管理システム</h1>
 
@@ -344,18 +337,6 @@ textarea:focus {
 
 
   <script>
-    const APP_PASSWORD = "aqua8739";
-
-function login() {
-  const input = document.getElementById("passwordInput").value;
-
-  if (input === APP_PASSWORD) {
-    document.getElementById("loginScreen").style.display = "none";
-    document.getElementById("appScreen").style.display = "block";
-  } else {
-    alert("パスワードが違います");
-  }
-}
     let students = JSON.parse(localStorage.getItem("students")) || [];
     let reports = JSON.parse(localStorage.getItem("reports")) || [];
 
